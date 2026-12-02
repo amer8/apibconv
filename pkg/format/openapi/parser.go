@@ -441,6 +441,7 @@ func (p *Parser) convertParameters(params []Parameter) []model.Parameter {
 			Required:        param.Required,
 			Deprecated:      param.Deprecated,
 			AllowEmptyValue: param.AllowEmptyValue,
+			AllowReserved:   param.AllowReserved,
 			Style:           param.Style,
 			Example:         param.Example,
 			Examples:        examplesToModel(param.Examples),
