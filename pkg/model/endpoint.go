@@ -58,6 +58,7 @@ type Parameter struct {
 	Required          bool
 	Deprecated        bool
 	AllowEmptyValue   bool
+	AllowReserved     *bool // Whether a query value allows reserved characters. Nil means unspecified.
 	Style             string
 	Explode           bool
 	ExplodeSet        bool // Explode was explicitly specified, including false.

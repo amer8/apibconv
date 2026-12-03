@@ -484,6 +484,7 @@ func (w *Writer) convertParameters(params []model.Parameter, api *model.API) []P
 			Required:        param.Required,
 			Deprecated:      param.Deprecated,
 			AllowEmptyValue: param.AllowEmptyValue,
+			AllowReserved:   param.AllowReserved,
 			Style:           param.Style,
 			Example:         param.Example,
 			Examples:        examplesFromModel(param.Examples),

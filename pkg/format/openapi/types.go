@@ -175,6 +175,7 @@ type Parameter struct {
 	Required            bool                 `yaml:"required,omitempty" json:"required,omitempty"`
 	Deprecated          bool                 `yaml:"deprecated,omitempty" json:"deprecated,omitempty"`
 	AllowEmptyValue     bool                 `yaml:"allowEmptyValue,omitempty" json:"allowEmptyValue,omitempty"`
+	AllowReserved       *bool                `yaml:"allowReserved,omitempty" json:"allowReserved,omitempty"`
 	Style               string               `yaml:"style,omitempty" json:"style,omitempty"`
 	Explode             *bool                `yaml:"explode,omitempty" json:"explode,omitempty"`
 	Schema              *Schema              `yaml:"schema,omitempty" json:"schema,omitempty"` // V3
