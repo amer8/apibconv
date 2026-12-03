@@ -9,6 +9,7 @@ on:
     branches: [main]
 
 permissions: read-all
+cache-mode: none
 
 jobs:
   analysis:
@@ -32,13 +33,16 @@ jobs:
           results_file: results.sarif
           results_format: sarif
           publish_results: true
+          fail_on_publish_error: true
 
       - name: Upload SARIF results to GitHub Security tab
+        if: always()
         uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           sarif_file: results.sarif
 
       - name: Upload Scorecard results as artifact
+        if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: scorecard-results
