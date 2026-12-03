@@ -32,6 +32,8 @@ Published asset corrections require a new version tag. Container attestations ca
 be retried by rerunning the Docker job; consumers should pin and verify image digests.
 
 GitHub release attestations are generated automatically after immutability is enabled.
-OpenSSF Scorecard currently discovers build provenance through the attached
-`*.intoto.jsonl` asset and evaluates the last five releases, so its Signed-Releases
-score improves as releases with provenance enter that window.
+OpenSSF Scorecard evaluates the last five releases for its `Signed-Releases` check.
+As of Scorecard v5.7.0, each release earns full credit if it is immutable on GitHub
+or if Scorecard finds build provenance in an attached `*.intoto.jsonl` file.
+Publish the provenance files with every release so consumers can verify how the
+artifacts were built. See [Release verification](release-verification.md).
