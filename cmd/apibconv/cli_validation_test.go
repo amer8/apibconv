@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -115,6 +116,51 @@ func TestCLIJSONValidationReports(t *testing.T) {
 	_, stderr, code := invokeCLI(t, "--validate", "--from", "openapi", invalid)
 	if code != 2 || !strings.Contains(stderr, "error: /info:") {
 		t.Fatalf("expected path in text diagnostics, exit=%d stderr=%q", code, stderr)
+	}
+}
+
+func TestCLIQueryParameterAllowReserved(t *testing.T) {
+	const spec = `
+info: {title: Catalog, version: '1'}
+paths:
+  /items:
+    get:
+      parameters:
+        - {name: filter, in: query, schema: {type: string}, allowReserved: true}
+        - {name: sort, in: query, schema: {type: string}, allowReserved: false}
+        - {name: search, in: query, schema: {type: string}}
+      responses: {'200': {description: OK}}
+`
+	for _, version := range []string{"3.0", "3.1"} {
+		t.Run(version, func(t *testing.T) {
+			path := writeSpec(t, "openapi: "+version+".0\n"+spec)
+			stdout, stderr, code := invokeCLI(t, "--to", "openapi", "--openapi-version", version, "-e", "json", path)
+			if code != 0 {
+				t.Fatalf("exit=%d stderr=%s", code, stderr)
+			}
+
+			var doc struct {
+				Paths map[string]struct {
+					Get struct {
+						Parameters []struct {
+							Name          string
+							AllowReserved json.RawMessage
+						}
+					}
+				}
+			}
+			if err := json.Unmarshal([]byte(stdout), &doc); err != nil {
+				t.Fatal(err)
+			}
+			got := map[string]string{}
+			for _, param := range doc.Paths["/items"].Get.Parameters {
+				got[param.Name] = string(param.AllowReserved)
+			}
+			want := map[string]string{"filter": "true", "sort": "false", "search": ""}
+			if !maps.Equal(got, want) {
+				t.Errorf("allowReserved by parameter = %q, want %q", got, want)
+			}
+		})
 	}
 }
 
