@@ -146,10 +146,10 @@ func (v *modelValidator) schema(schema *Schema) error {
 			return fmt.Errorf("numeric bounds must be finite")
 		}
 	}
-	if schema.Minimum != nil && schema.Maximum != nil && *schema.Minimum > *schema.Maximum {
+	if schema.Minimum != nil && schema.Maximum != nil && schema.NumericLiterals.Compare("minimum", *schema.Minimum, "maximum", *schema.Maximum) > 0 {
 		return fmt.Errorf("minimum exceeds maximum")
 	}
-	if schema.MultipleOf != nil && *schema.MultipleOf <= 0 {
+	if schema.MultipleOf != nil && schema.NumericLiterals.Compare("multipleOf", *schema.MultipleOf, "", 0) <= 0 {
 		return fmt.Errorf("multipleOf must be positive")
 	}
 	for name, child := range schema.Properties {

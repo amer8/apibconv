@@ -9,8 +9,8 @@ import (
 	"strings"
 )
 
-// fingerprint includes model extension fields, even when their normal JSON tags
-// omit them. Those extensions are emitted by the format writers.
+// fingerprint includes extensions and exact numeric constraints that model JSON
+// omits but format writers emit.
 func fingerprint(value interface{}) string {
 	if _, err := json.Marshal(value); err != nil {
 		return "unavailable"
@@ -57,7 +57,7 @@ func collectReferenceExtensions(value reflect.Value, path string, result map[str
 			if child.Kind() == reflect.Interface && field.Name != "AdditionalProperties" {
 				continue
 			}
-			if strings.HasSuffix(field.Name, "Extensions") && child.Kind() == reflect.Map {
+			if (strings.HasSuffix(field.Name, "Extensions") || field.Name == "NumericLiterals") && child.Kind() == reflect.Map {
 				if !child.IsNil() {
 					result[childPath] = child.Interface()
 				}

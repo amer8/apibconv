@@ -356,7 +356,7 @@ func (p *Parser) convertV2Operation(op *Operation, globalConsumes, globalProduce
 		for _, ct := range consumes {
 			content[ct] = model.MediaType{Schema: formSchema}
 		}
-		res.RequestBody = &model.RequestBody{Content: content}
+		res.RequestBody = &model.RequestBody{Content: content, Required: len(formSchema.Required) > 0}
 	}
 	res.Parameters = parameters
 
@@ -400,7 +400,8 @@ func (p *Parser) convertV2Parameters(params []Parameter) []model.Parameter {
 			if param.Type != "" {
 				mp.Schema = p.convertSchema(&Schema{
 					Type: param.Type, Format: param.Format, Items: param.Items,
-					Default: param.Default, Enum: param.Enum,
+					numericLiterals: param.numericLiterals,
+					Default:         param.Default, Enum: param.Enum,
 					Minimum: param.Minimum, Maximum: param.Maximum, MultipleOf: param.MultipleOf,
 					ExclusiveMinimum: param.ExclusiveMinimum, ExclusiveMaximum: param.ExclusiveMaximum,
 					MinLength: param.MinLength, MaxLength: param.MaxLength, Pattern: param.Pattern,

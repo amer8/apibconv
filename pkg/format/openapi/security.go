@@ -1,7 +1,6 @@
 package openapi
 
 import (
-	"encoding/json"
 	"fmt"
 	"strings"
 
@@ -103,28 +102,7 @@ func (doc Swagger20) MarshalYAML() (interface{}, error) {
 }
 
 func marshalExtensionsJSON(value interface{}, extensions map[string]interface{}) ([]byte, error) {
-	data, err := json.Marshal(value)
-	if err != nil || len(extensions) == 0 {
-		return data, err
-	}
-	var fields map[string]json.RawMessage
-	if err := json.Unmarshal(data, &fields); err != nil {
-		return nil, err
-	}
-	if fields == nil {
-		fields = make(map[string]json.RawMessage)
-	}
-	for key, value := range extensions {
-		if !strings.HasPrefix(key, "x-") {
-			continue
-		}
-		encoded, err := json.Marshal(value)
-		if err != nil {
-			return nil, fmt.Errorf("extension %q: %w", key, err)
-		}
-		fields[key] = encoded
-	}
-	return json.Marshal(fields)
+	return marshalScalarsJSON(value, extensions, nil)
 }
 
 func marshalSecurityYAML(value interface{}, security []map[string][]string) (interface{}, error) {
