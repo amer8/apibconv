@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"regexp"
 	"strings"
 
@@ -537,7 +538,7 @@ func (p *Parser) convertMediaType(mt MediaType) model.MediaType {
 		for name, encoding := range mt.Encoding {
 			item := model.Encoding{
 				ContentType: encoding.ContentType, Style: encoding.Style,
-				Explode: encoding.Explode, AllowReserved: encoding.AllowReserved,
+				Explode: encoding.Explode, ExplodeSet: encoding.ExplodeSet, AllowReserved: encoding.AllowReserved,
 				Extensions: clonedExtensions(encoding.Extensions),
 			}
 			if len(encoding.Headers) > 0 {
@@ -591,8 +592,9 @@ func (p *Parser) convertSchema(s *Schema) *model.Schema {
 			Extensions:   clonedExtensions(s.Discriminator.Extensions),
 		}
 	}
-	ms.ExclusiveMinimum, ms.Minimum = schemaExclusive(s.ExclusiveMinimum, ms.Minimum, false)
-	ms.ExclusiveMaximum, ms.Maximum = schemaExclusive(s.ExclusiveMaximum, ms.Maximum, true)
+	ms.NumericLiterals = maps.Clone(s.numericLiterals)
+	ms.ExclusiveMinimum, ms.Minimum = schemaExclusive(s.ExclusiveMinimum, ms.Minimum, ms.NumericLiterals, "minimum", "exclusiveMinimum", false)
+	ms.ExclusiveMaximum, ms.Maximum = schemaExclusive(s.ExclusiveMaximum, ms.Maximum, ms.NumericLiterals, "maximum", "exclusiveMaximum", true)
 	if s.additionalSchema != nil {
 		ms.AdditionalProperties = p.convertSchema(s.additionalSchema)
 	}
@@ -662,7 +664,7 @@ func (p *Parser) convertSchema(s *Schema) *model.Schema {
 	return ms
 }
 
-func schemaExclusive(value interface{}, bound *float64, upper bool) (exclusive bool, limit *float64) {
+func schemaExclusive(value interface{}, bound *float64, literals model.NumericLiterals, key, exclusiveKey string, upper bool) (exclusive bool, limit *float64) {
 	var f float64
 	switch v := value.(type) {
 	case bool:
@@ -678,8 +680,18 @@ func schemaExclusive(value interface{}, bound *float64, upper bool) (exclusive b
 	default:
 		return false, bound
 	}
-	if bound != nil && ((!upper && *bound > f) || (upper && *bound < f)) {
-		return false, bound
+	exclusiveLiteral := literals[exclusiveKey]
+	defer delete(literals, exclusiveKey)
+	if bound != nil {
+		order := literals.Compare(key, *bound, exclusiveKey, f)
+		if (!upper && order > 0) || (upper && order < 0) {
+			return false, bound
+		}
+	}
+	if exclusiveLiteral != "" {
+		literals[key] = exclusiveLiteral
+	} else {
+		delete(literals, key)
 	}
 	return true, &f
 }

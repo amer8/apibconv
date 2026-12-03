@@ -31,6 +31,9 @@ type Schema struct {
 	ExclusiveMaximum bool     `json:"exclusiveMaximum,omitempty" yaml:"exclusiveMaximum,omitempty"`
 	MultipleOf       *float64 `json:"multipleOf,omitempty" yaml:"multipleOf,omitempty"`
 
+	// NumericLiterals preserves the exact decimal values of parsed constraints.
+	NumericLiterals NumericLiterals `json:"-" yaml:"-"`
+
 	// Array constraints
 	Items       *Schema `json:"items,omitempty" yaml:"items,omitempty"`
 	MinItems    *int    `json:"minItems,omitempty" yaml:"minItems,omitempty"`

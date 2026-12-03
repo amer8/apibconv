@@ -74,7 +74,7 @@ var (
 	reGroup          = regexp.MustCompile(`^#+\s+Group\s+(.*)$`)
 	reResource       = regexp.MustCompile(`^#+\s+(.*)\[(.*)\]$`)
 	reAction         = regexp.MustCompile(`^#+\s+(.*?)\s*\[(GET|PUT|POST|DELETE|OPTIONS|HEAD|PATCH|TRACE)(?:\s+([^\]]+))?\]$`)
-	reMethodPath     = regexp.MustCompile(`^#{2,}\s+(GET|PUT|POST|DELETE|OPTIONS|HEAD|PATCH|TRACE)\s+(\S+)\s*$`)
+	reMethodPath     = regexp.MustCompile(`^#+\s+(GET|PUT|POST|DELETE|OPTIONS|HEAD|PATCH|TRACE)\s+(\S+)\s*$`)
 	reRequest        = regexp.MustCompile(`^\+\s+Request(?:\s+[^()]*)?\s*\(?([^)]*)\)?$`)
 	reResponse       = regexp.MustCompile(`^\+\s+Response\s+(\d+)\s*\(?([^)]*)\)?$`)
 	reAttributes     = regexp.MustCompile(`^\+\s+Attributes\s*\(?([^)]*)\)?$`)
@@ -134,11 +134,20 @@ func (p *Parser) parseDocument(content string) (*model.API, error) {
 
 		inMetadata = false
 
-		// API Name (First H1)
+		methodPath := reMethodPath.FindStringSubmatch(line)
+		if len(methodPath) > 0 && !strings.HasPrefix(line, "##") && !strings.HasPrefix(methodPath[2], "/") && !strings.HasPrefix(methodPath[2], "{") {
+			// A top-level title such as "GET Started" is not a resource heading.
+			methodPath = nil
+		}
+
+		// A first H1 can also declare a method and path. Keep its title and
+		// process the operation below so its payloads stay attached.
 		if matches := reHeader.FindStringSubmatch(line); len(matches) > 0 && api.Info.Title == "" && !inDataStructures {
 			api.Info.Title = matches[1]
 			description = &api.Info.Description
-			continue
+			if len(methodPath) == 0 {
+				continue
+			}
 		}
 
 		// Data Structures Section
@@ -156,7 +165,7 @@ func (p *Parser) parseDocument(content string) (*model.API, error) {
 			continue
 		}
 
-		if inDataStructures && !reGroup.MatchString(line) && !reResource.MatchString(line) && !reMethodPath.MatchString(line) {
+		if inDataStructures && !reGroup.MatchString(line) && !reResource.MatchString(line) && len(methodPath) == 0 {
 			if matches := reNamedType.FindStringSubmatch(line); len(matches) > 0 {
 				name := schemaName(matches[1])
 				if previous, ok := structureNames[name]; ok {
@@ -186,7 +195,6 @@ func (p *Parser) parseDocument(content string) (*model.API, error) {
 
 		// Resource and action headings can each introduce a URI.
 		action := reAction.FindStringSubmatch(line)
-		methodPath := reMethodPath.FindStringSubmatch(line)
 		if len(action) > 0 || len(methodPath) > 0 {
 			inDataStructures = false
 			standalone := len(action) == 0 && len(methodPath) > 0

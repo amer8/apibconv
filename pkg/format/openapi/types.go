@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/amer8/apibconv/internal/yamlguard"
+	"github.com/amer8/apibconv/pkg/model"
 	"go.yaml.in/yaml/v3"
 )
 
@@ -167,6 +168,7 @@ func (c Callback) MarshalYAML() (interface{}, error) {
 
 // Parameter describes a single operation parameter.
 type Parameter struct {
+	numericLiterals     model.NumericLiterals
 	sourceRef           string
 	sourceRefExtensions map[string]interface{}
 	Name                string               `yaml:"name,omitempty" json:"name,omitempty"`
@@ -257,12 +259,14 @@ type Encoding struct {
 	Headers       map[string]Header      `yaml:"headers,omitempty" json:"headers,omitempty"`
 	Style         string                 `yaml:"style,omitempty" json:"style,omitempty"`
 	Explode       bool                   `yaml:"explode,omitempty" json:"explode,omitempty"`
+	ExplodeSet    bool                   `yaml:"-" json:"-"`
 	AllowReserved bool                   `yaml:"allowReserved,omitempty" json:"allowReserved,omitempty"`
 	Extensions    map[string]interface{} `yaml:",inline" json:"-"`
 }
 
 // Schema allows the definition of input and output data types.
 type Schema struct {
+	numericLiterals model.NumericLiterals
 	// Retain the validated child for conversion while exposing the original raw value.
 	additionalSchema     *Schema
 	Ref                  string             `yaml:"$ref,omitempty" json:"$ref,omitempty"`
@@ -364,6 +368,11 @@ func (s *Schema) UnmarshalYAML(node *yaml.Node) error {
 	}
 	*s = Schema(decoded)
 	s.additionalSchema = additionalSchema
+	literals, err := readNumericLiterals(node)
+	if err != nil {
+		return err
+	}
+	s.numericLiterals = literals
 	if constNode != nil {
 		var value interface{}
 		if err := constNode.Decode(&value); err != nil {

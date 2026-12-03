@@ -130,6 +130,7 @@ type Encoding struct {
 	Headers       map[string]Header
 	Style         string
 	Explode       bool
+	ExplodeSet    bool // Explode was explicitly specified, including false.
 	AllowReserved bool
 	Extensions    map[string]interface{}
 }

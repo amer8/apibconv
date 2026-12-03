@@ -3,6 +3,7 @@ package openapi
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"strings"
 	"testing"
 
@@ -62,5 +63,53 @@ components:
 	}
 	if *c.Minimum != 10 || !c.ExclusiveMinimum {
 		t.Fatalf("C: %+v", c)
+	}
+}
+
+func TestExactConstraintsAfterModelEdit(t *testing.T) {
+	const input = `openapi: 3.1.0
+info: {title: Shop, version: '1'}
+components:
+  parameters:
+    Id: {name: id, in: query, schema: {type: number, minimum: 9007199254740993, multipleOf: 0.10000000000000001}}
+paths:
+  /orders:
+    get:
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses: {'200': {description: OK}}
+`
+	api, err := NewParser().Parse(context.Background(), strings.NewReader(input))
+	if err != nil {
+		t.Fatal(err)
+	}
+	param := &api.Paths["/orders"].Get.Parameters[0]
+	// Change the exact value without changing its float64 approximation.
+	param.Schema.NumericLiterals["minimum"] = "9007199254740992"
+	if param.ReferenceUnchanged() {
+		t.Fatal("editing the exact constraint must invalidate the parameter reference")
+	}
+	// The existing float64 API can independently replace or remove constraints.
+	minimum := 7.0
+	param.Schema.Minimum = &minimum
+	param.Schema.MultipleOf = nil
+	var out bytes.Buffer
+	if err := NewWriter(WithJSONOutput(true)).Write(context.Background(), api, &out); err != nil {
+		t.Fatal(err)
+	}
+	var wire struct {
+		Paths map[string]struct {
+			Get struct {
+				Parameters []struct {
+					Schema struct{ Minimum, MultipleOf json.Number }
+				}
+			}
+		}
+	}
+	if err := json.Unmarshal(out.Bytes(), &wire); err != nil {
+		t.Fatal(err)
+	}
+	params := wire.Paths["/orders"].Get.Parameters
+	if len(params) != 1 || params[0].Schema.Minimum != "7" || params[0].Schema.MultipleOf != "" {
+		t.Fatalf("edited schema was not written inline: %s", out.Bytes())
 	}
 }

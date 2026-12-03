@@ -53,7 +53,7 @@ func (value PathItemV2) MarshalJSON() ([]byte, error) {
 //nolint:gocritic // Value receivers preserve marshaling of map values.
 func (value Parameter) MarshalJSON() ([]byte, error) {
 	type plain Parameter
-	return marshalExtensionsJSON(plain(value), value.Extensions)
+	return marshalScalarsJSON(plain(value), value.Extensions, value.exactScalars())
 }
 
 // MarshalJSON includes vendor extensions.
@@ -83,7 +83,7 @@ func (value MediaType) MarshalJSON() ([]byte, error) {
 //nolint:gocritic // Value receivers preserve marshaling of map values.
 func (value Schema) MarshalJSON() ([]byte, error) {
 	type plain Schema
-	return marshalExtensionsJSON(plain(value), value.Extensions)
+	return marshalScalarsJSON(plain(value), value.Extensions, value.exactScalars())
 }
 
 // MarshalJSON includes vendor extensions.
@@ -137,7 +137,7 @@ func (value ExternalDocs) MarshalJSON() ([]byte, error) {
 // MarshalJSON includes vendor extensions.
 func (value Encoding) MarshalJSON() ([]byte, error) {
 	type plain Encoding
-	return marshalExtensionsJSON(plain(value), value.Extensions)
+	return marshalScalarsJSON(plain(value), value.Extensions, value.explicitScalars())
 }
 
 // MarshalJSON includes vendor extensions.

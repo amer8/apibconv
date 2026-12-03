@@ -603,7 +603,7 @@ func (w *Writer) convertMediaType(mt model.MediaType, api *model.API) MediaType 
 		for name, encoding := range mt.Encoding {
 			item := Encoding{
 				ContentType: encoding.ContentType, Style: encoding.Style,
-				Explode: encoding.Explode, AllowReserved: encoding.AllowReserved,
+				Explode: encoding.Explode, ExplodeSet: encoding.ExplodeSet, AllowReserved: encoding.AllowReserved,
 				Extensions: clonedExtensions(encoding.Extensions),
 			}
 			if len(encoding.Headers) > 0 {
@@ -810,6 +810,7 @@ func assignV2ParameterSchema(param *Parameter, schema *Schema) {
 	param.Format = schema.Format
 	param.Default, param.Enum = schema.Default, schema.Enum
 	param.Minimum, param.Maximum, param.MultipleOf = schema.Minimum, schema.Maximum, schema.MultipleOf
+	param.numericLiterals = schema.numericLiterals
 	param.ExclusiveMinimum, _ = schema.ExclusiveMinimum.(bool)
 	param.ExclusiveMaximum, _ = schema.ExclusiveMaximum.(bool)
 	param.MinLength, param.MaxLength, param.Pattern = schema.MinLength, schema.MaxLength, schema.Pattern
@@ -920,6 +921,7 @@ func (w *Writer) convertSchema(s *model.Schema, api *model.API) *Schema {
 		return nil
 	}
 	ms := &Schema{
+		numericLiterals:      s.NumericLiterals,
 		Format:               s.Format,
 		ExternalDocs:         externalDocsFromModel(s.ExternalDocs),
 		Extensions:           clonedExtensions(s.Extensions),
@@ -970,6 +972,9 @@ func (w *Writer) convertSchema(s *model.Schema, api *model.API) *Schema {
 	if s.ExclusiveMinimum {
 		if strings.HasPrefix(w.version, "3.1") && s.Minimum != nil {
 			ms.ExclusiveMinimum = *s.Minimum
+			if literal := s.NumericLiterals.Retained("minimum", s.Minimum); literal != "" {
+				ms.ExclusiveMinimum = literal
+			}
 			ms.Minimum = nil
 		} else {
 			ms.ExclusiveMinimum = true
@@ -978,6 +983,9 @@ func (w *Writer) convertSchema(s *model.Schema, api *model.API) *Schema {
 	if s.ExclusiveMaximum {
 		if strings.HasPrefix(w.version, "3.1") && s.Maximum != nil {
 			ms.ExclusiveMaximum = *s.Maximum
+			if literal := s.NumericLiterals.Retained("maximum", s.Maximum); literal != "" {
+				ms.ExclusiveMaximum = literal
+			}
 			ms.Maximum = nil
 		} else {
 			ms.ExclusiveMaximum = true
@@ -1046,7 +1054,9 @@ func (w *Writer) convertSchema(s *model.Schema, api *model.API) *Schema {
 		ms.Not = w.convertSchema(s.Not, api)
 	}
 
-	if s.Nullable && s.Type == "" && strings.HasPrefix(w.version, "3.1") {
+	// OpenAPI 3.0 nullable has no effect without a type in the same schema.
+	// Blueprint nullable references, on the other hand, explicitly allow null.
+	if s.Nullable && s.Type == "" && strings.HasPrefix(w.version, "3.1") && (api == nil || !strings.HasPrefix(api.Version, "3.0")) {
 		return &Schema{AnyOf: []*Schema{ms, {Type: "null"}}}
 	}
 	return ms
